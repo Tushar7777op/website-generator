@@ -170,7 +170,21 @@ def test_cli_backup_json_and_force_guard(tmp_path, capsys, monkeypatch):
     assert Path(payload["archive"]) == outside.resolve()
     assert payload["file_count"] > 0
     assert "config.yaml" in payload["files"]
-    assert "source/.env.local" not in payload["files"]
+    skipped_paths = {
+        "source/.env",
+        "source/.env.local",
+        "source/.git",
+        "source/.venv",
+        "source/__pycache__",
+        "source/assets/server.key",
+        "source/assets/cert.pem",
+        "source/assets/site.crt",
+        "source/data/secrets.yaml",
+        "source/data/credentials.json",
+    }
+    assert payload["skipped_count"] == len(skipped_paths)
+    assert payload["skipped_count"] > 0
+    assert set(payload["files"]).isdisjoint(skipped_paths)
 
 
 def test_backup_into_existing_directory_creates_timestamped_archive(tmp_path):
