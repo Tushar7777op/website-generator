@@ -247,6 +247,7 @@ Thanks to the people outside the project whose work has been merged:
 - [@maoji-y](https://github.com/maoji-y): build-time warning for Markdown images without alt text ([#15](https://github.com/artart222/website-generator/pull/15)).
 - [@rithik2812](https://github.com/rithik2812): path guard for configured output and content-source paths ([#21](https://github.com/artart222/website-generator/pull/21)).
 - [@blazze-dev](https://github.com/blazze-dev): tests for the edge cases of `wg backup --verify` ([#47](https://github.com/artart222/website-generator/pull/47)).
+- [@Aditya-ha11](https://github.com/Aditya-ha11): test for `skipped_count` in `wg backup --json` output ([#51](https://github.com/artart222/website-generator/pull/51)).
 
 Want to help? See [CONTRIBUTING](CONTRIBUTING.md) ([فارسی](CONTRIBUTING.fa.md)).
 
