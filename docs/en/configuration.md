@@ -151,13 +151,19 @@ rules in Python (`packages/wg-core/core/search.py`) and JavaScript
   alef) and tatweel (`ـ`) are stripped (so `كِتَابـ` matches `کتاب`).
 - **ZWNJ and direction marks**: the zero-width non-joiner (نیم‌فاصله, U+200C),
   ZWJ, non-breaking space, and RTL/LTR marks become spaces and repeated spaces
-  collapse, so `می‌شود` and `می شود` match each other. Client-side search also
+  collapse, so `می‌شود` and `می شود` match each other.
+  Client-side search also
   indexes a compact form with spaces collapsed between Persian/Arabic letters
   (and standalone `به` contracted to `ب`), used as a fallback anchored to
   word starts so joined queries such as `میشود`, `کتابها`, `کتابخانه`, and
   `بموقع` match ZWNJ and spaced forms (`می‌شود`, `می شود`, `کتاب‌ها`,
   `کتاب ها`, `کتاب‌خانه`, `به‌موقع`, `به موقع`) in both directions without
   cross-word false positives (for example, `نام` does not match `این امروز`).
+- **Soft hyphens**: the soft hyphen (U+00AD) is an optional break hint inside a
+  single word, so it is removed instead of becoming a space. A word written
+  with a soft hyphen, such as `cooperate` or `میشود` split by U+00AD, matches
+  the same word without it.
+
 - **Digits**: Persian (`۰`–`۹`) and Arabic (`٠`–`٩`) digits convert to ASCII
   digits (`0`–`9`), so `كتاب ۱۴۰۳` finds `کتاب 1403`.
 

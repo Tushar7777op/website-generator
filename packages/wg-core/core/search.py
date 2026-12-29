@@ -51,6 +51,7 @@ LETTER_MAP = {
 }
 _MARKS = re.compile("[\u064b-\u065f\u0670\u0640]")  # harakat, superscript alef, tatweel
 _JOINERS = re.compile("[\u200c\u200d\u00a0\u200f\u200e]")
+_SOFT_HYPHEN = "\u00ad"  # optional break hint inside one word; removed, not spaced
 _SPACES = re.compile(r"\s+")
 _PERSIAN_LETTER = r"[\u0621-\u064a\u0671-\u06d3]"
 _STANDALONE_BEH = re.compile(rf"(^| )\u0628\u0647 (?={_PERSIAN_LETTER})")
@@ -67,6 +68,7 @@ def normalize(text: Any) -> str:
     """Fold ``text`` for matching; ``search.js`` applies the same steps."""
     value = unicodedata.normalize("NFKC", str(text or "")).lower()
     value = _MARKS.sub("", value)
+    value = value.replace(_SOFT_HYPHEN, "")
     value = _JOINERS.sub(" ", value)
     value = re.sub("[\u06f0-\u06f9\u0660-\u0669]", _digit, value)
     value = "".join(LETTER_MAP.get(char, char) for char in value)

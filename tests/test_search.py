@@ -143,6 +143,11 @@ def test_built_pages_with_search_pass_the_accessibility_checks(tmp_path, monkeyp
         ("  Hello   WORLD ", "hello world"),
         ("ﻛﺘﺎﺏ", "کتاب"),  # presentation forms via NFKC
         ("کـــتاب", "کتاب"),  # tatweel
+        ("co\u00adoperate", "cooperate"),  # soft hyphen joins one word
+        ("Static\u00adSite generator", "staticsite generator"),
+        ("می\u00adشود", "میشود"),  # soft hyphen is not a word break
+        ("کتاب\u00adها", "کتابها"),
+        ("می\u00ad\u200cشود", "می شود"),  # ZWNJ next to it still breaks
     ],
 )
 def test_normalize(text, expected):
@@ -168,6 +173,12 @@ def test_the_browser_normalizes_like_the_build():
         "کـــتاب",
         "کتاب\u200cهای تازه",
         "به\u200cموقع و شبه علم",
+        "co\u00adoperate",
+        "Static\u00adSite generator",
+        "می\u00adشود",
+        "کتاب\u00adها",
+        "می\u00ad\u200cشود",
+        "به\u00ad موقع",
     ]
     script = (
         f"const s = require({json.dumps(str(SEARCH_JS))});"
@@ -232,6 +243,65 @@ def test_search_matches_persian_zwnj_space_and_joined_forms():
     assert data["plurals_joined"] == ["Post D", "Post E", "Post F"]
     assert data["arabic_joined"] == ["Post D", "Post E", "Post F"]
     assert data["ascii_not_joined"] == []
+
+
+def test_soft_hyphens_join_one_word_and_keep_persian_word_starts():
+    from core.search import compact_with_starts, has_compact_word_match, normalize
+
+    # A soft hyphen is an optional break hint inside one word, so it is removed
+    # instead of becoming a space like ZWNJ.
+    assert normalize("co\u00adoperate") == "cooperate"
+    assert normalize("می\u00adشود") == "میشود"
+    assert normalize("می\u200cشود") == "می شود"
+
+    text, starts = compact_with_starts("انجام می\u00adشود")
+    assert text == "انجاممیشود"
+    assert starts == [0, 5]
+    assert has_compact_word_match(text, starts, "میشود")
+    assert not has_compact_word_match(text, starts, "اممی")
+
+    # Removing the soft hyphen must not move the recorded start of the next word.
+    text, starts = compact_with_starts("این\u00ad امروز نام دارد")
+    assert starts == [0, 3, 8, 11]
+    assert has_compact_word_match(text, starts, "نام")
+    assert not has_compact_word_match(text, starts, "ینام")
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+def test_search_matches_soft_hyphenated_content_and_queries():
+    script = (
+        f"const s = require({json.dumps(str(SEARCH_JS))});"
+        "const entries = s.prepare(["
+        "{t: 'Co\\u00adoperate', x: 'Teams co\\u00adoperate on a static\\u00adsite build.'},"
+        "{t: 'Plain words', x: 'Nothing hyphenated here.'},"
+        "{t: 'Soft hyphen', x: 'این کار هر روز انجام می\\u00adشود.'},"
+        "{t: 'Joined', x: 'برنامه فردا میشود.'},"
+        "{t: 'ZWNJ', x: 'کار امروز می\\u200cشود.'},"
+        "]);"
+        "const find = q => s.search(entries, q).map(h => h.entry.page.t);"
+        "console.log(JSON.stringify({"
+        "cooperate: find('cooperate'),"
+        "cooperate_shy: find('co\\u00adoperate'),"
+        "staticsite: find('staticsite'),"
+        "static_site: find('static site'),"
+        "mishavad: find('میشود'),"
+        "mishavad_shy: find('می\\u00adشود'),"
+        "mishavad_zwnj: find('می\\u200cشود'),"
+        "}));"
+    )
+    result = run_node("node", script, check=True)
+    data = json.loads(result.stdout)
+    # Indexed content with a soft hyphen is found by the plain query and vice versa.
+    assert data["cooperate"] == ["Co\u00adoperate"]
+    assert data["cooperate_shy"] == ["Co\u00adoperate"]
+    assert data["staticsite"] == ["Co\u00adoperate"]
+    # Plain substring matching still finds "static" and "site" inside "staticsite".
+    assert data["static_site"] == ["Co\u00adoperate"]
+    # Persian soft-hyphen, joined and ZWNJ forms all find each other.
+    expected = {"Soft hyphen", "Joined", "ZWNJ"}
+    assert set(data["mishavad"]) == expected
+    assert set(data["mishavad_shy"]) == expected
+    assert set(data["mishavad_zwnj"]) == expected
 
 
 def test_compact_keeps_word_end_beh_and_tracks_word_starts():

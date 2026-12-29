@@ -36,6 +36,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- Search now ignores soft hyphens (U+00AD) inside a word instead of leaving them in place, so a query such as `cooperate` finds text written as `co` + U+00AD + `operate`, and the Persian `میشود` finds the same word split by a soft hyphen. Unlike the zero-width non-joiner, a soft hyphen is removed rather than turned into a space, in both the Python normalization and `search.js`, and the search normalization section of the English and Persian configuration guides describes it.
+
 - Search now finds Persian words typed without the zero-width non-joiner or the space between their parts: a joined query such as `میشود` or `کتابها` matches `می‌شود` / `می شود` and `کتاب‌ها` / `کتاب ها`, and the standalone word `به` is contracted to `ب` so `بموقع` matches `به موقع`, without changing words that end in `به` such as `تجربه`. The Python index builder and the JavaScript search use the same rules, checked by a parity test, and the search normalization section of the English and Persian configuration guides is updated. Thanks to @dheerajc8073 for this contribution (#34, closes #24).
 
 - `wg serve` and `wg watch` no longer miss an edit saved while a rebuild triggered by a config change is running: the watcher is now recreated before the rebuild instead of after it, so a second quick edit to the site config also rebuilds. A `theme.settings.yaml` created after the dev server started is now watched too, so its tokens apply without a restart. New regression tests cover editing `site.name` and `theme.name` in the config and token overrides in `theme.settings.yaml` during a live session.

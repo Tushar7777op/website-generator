@@ -15,6 +15,7 @@
     if (value.normalize) { value = value.normalize("NFKC"); }
     value = value.toLowerCase();
     value = value.replace(/[\u064B-\u065F\u0670\u0640]/g, "");
+    value = value.replace(/\u00AD/g, "");
     value = value.replace(/[\u200C\u200D\u00A0\u200F\u200E]/g, " ");
     value = value.replace(/[\u06F0-\u06F9]/g, function (d) { return String(d.charCodeAt(0) - 0x06F0); });
     value = value.replace(/[\u0660-\u0669]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); });
