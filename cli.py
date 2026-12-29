@@ -246,6 +246,7 @@ def cmd_check(args: argparse.Namespace) -> int:
         load_source_products,
     )
     from core.llms import llms_settings
+    from core.security_txt import security_txt_settings
     from core.urls import base_path_from_config
 
     config = bootstrap(args.config)
@@ -263,6 +264,7 @@ def cmd_check(args: argparse.Namespace) -> int:
         external=args.external,
         timeout=args.timeout,
         llms=llms_settings(config),
+        security_txt=bool(security_txt_settings(config)["enabled"]),
         products=load_source_products(config, base_dir=config_dir),
     )
     if not report.pages:

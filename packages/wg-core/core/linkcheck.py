@@ -59,6 +59,9 @@ RULES: dict[str, tuple[str, str]] = {
     "missing-llms": (ERROR, "Missing llms file"),
     "empty-llms": (ERROR, "Empty llms file"),
     "malformed-llms": (ERROR, "Malformed llms file"),
+    "missing-security-txt": (ERROR, "Missing security.txt"),
+    "malformed-security-txt": (ERROR, "Malformed security.txt"),
+    "expired-security-txt": (WARNING, "Expired security.txt"),
     "product-missing-image": (ERROR, "Published product missing image"),
     "product-missing-sku": (ERROR, "Published product missing SKU"),
     "product-invalid-price": (ERROR, "Published product missing or invalid Rial price"),
@@ -66,6 +69,7 @@ RULES: dict[str, tuple[str, str]] = {
 
 LLMS_FILE = "llms.txt"
 LLMS_FULL_FILE = "llms-full.txt"
+SECURITY_TXT_PATH = ".well-known/security.txt"
 
 # <link rel="..."> values that load a resource; other relations (canonical,
 # alternate, preconnect, ...) are metadata and are not followed.
@@ -342,11 +346,14 @@ def check_output(
     timeout: float = 10.0,
     llms: dict[str, bool] | None = None,
     products: Iterable[Any] | None = None,
+    security_txt: bool = False,
 ) -> CheckReport:
     """Check every HTML page in ``output_dir``.
 
     ``llms`` is the resolved ``llms`` setting (``enabled``, ``full_output``);
     when enabled, the matching ``llms.txt`` / ``llms-full.txt`` files are checked.
+    When ``security_txt`` is true (``security_txt.enabled``), the generated
+    ``.well-known/security.txt`` is checked.
     ``products`` is an optional iterable of page objects or product metadata dicts
     to validate published commerce items (image, SKU, valid positive price).
     """
@@ -416,6 +423,7 @@ def check_output(
                 )
 
     report.problems.extend(check_llms_files(root, llms))
+    report.problems.extend(check_security_txt(root, security_txt))
     report.problems.extend(check_products(products))
     report.external = len(external_urls)
     if external and external_urls:
@@ -699,6 +707,84 @@ def check_llms_files(
                 first + 1,
                 f'{name} must start with a "# " heading with the site name',
             )
+    return problems
+
+
+def check_security_txt(
+    output_dir: str | Path, enabled: bool, now: Any = None
+) -> list[Problem]:
+    """Check ``.well-known/security.txt`` when ``security_txt.enabled`` is true.
+
+    The file must exist, be valid UTF-8, and contain at least one ``Contact:``
+    field and one ``Expires:`` field (RFC 9116). The expiry must be an ISO 8601
+    timestamp with a time zone; an expiry in the past is a warning. Nothing is
+    checked when the option is off.
+    """
+    if not enabled:
+        return []
+    from datetime import UTC, datetime
+
+    from .security_txt import SecurityTxtConfigError, parse_expires
+
+    name = SECURITY_TXT_PATH
+    problems: list[Problem] = []
+
+    def add(rule: str, line: int, message: str) -> None:
+        problems.append(Problem(RULES[rule][0], rule, name, line, 0, "", name, message))
+
+    path = Path(output_dir) / name
+    if not path.is_file():
+        add(
+            "missing-security-txt",
+            0,
+            f"{name} is enabled in security_txt but not in the output",
+        )
+        return problems
+    try:
+        text = path.read_bytes().decode("utf-8")
+    except UnicodeDecodeError:
+        add("malformed-security-txt", 0, f"{name} is not valid UTF-8")
+        return problems
+
+    contacts: list[tuple[int, str]] = []
+    expires: list[tuple[int, str]] = []
+    for number, raw_line in enumerate(text.lstrip("\ufeff").splitlines(), start=1):
+        line = raw_line.strip()
+        if not line or line.startswith("#") or ":" not in line:
+            continue
+        field, _, value = line.partition(":")
+        field = field.strip().lower()
+        if field == "contact":
+            contacts.append((number, value.strip()))
+        elif field == "expires":
+            expires.append((number, value.strip()))
+    if not contacts or not any(value for _, value in contacts):
+        add("malformed-security-txt", 0, f"{name} has no Contact field")
+    if not expires:
+        add("malformed-security-txt", 0, f"{name} has no Expires field")
+    elif len(expires) > 1:
+        add(
+            "malformed-security-txt",
+            expires[1][0],
+            f"{name} has more than one Expires field",
+        )
+    if expires:
+        number, value = expires[0]
+        try:
+            expires_at = parse_expires(value)
+        except SecurityTxtConfigError:
+            add(
+                "malformed-security-txt",
+                number,
+                f"{name} Expires value {value!r} is not an ISO 8601 timestamp with a time zone",
+            )
+        else:
+            if expires_at <= (now or datetime.now(UTC)):
+                add(
+                    "expired-security-txt",
+                    number,
+                    f"{name} expired at {value}; update security_txt.expires and rebuild",
+                )
     return problems
 
 

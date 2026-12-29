@@ -73,6 +73,12 @@ second line says what is wrong. The last line is a summary.
   output, hold some text, be valid UTF-8 and start with a `# ` heading with
   the site name. Reported as *Missing llms file*, *Empty llms file* or
   *Malformed llms file*. With the option off nothing is checked.
+- **security.txt**: only when `security_txt.enabled` is true,
+  `.well-known/security.txt` must be in the output, be valid UTF-8, and contain
+  a `Contact:` field and one `Expires:` field with an ISO 8601 timestamp and a
+  time zone. Reported as *Missing security.txt* or *Malformed security.txt*.
+  An expiry in the past is the warning *Expired security.txt*. With the option
+  off nothing is checked.
 - **Published products**: every published product (not `draft: true`,
   `published: false` or `status: draft`/`unpublished`/`archived`) must define at
   least one image (`image` or `images`), a non-empty `sku` (or first variant SKU),

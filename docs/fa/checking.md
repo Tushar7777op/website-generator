@@ -71,6 +71,12 @@ Checked 4 pages, 51 internal links: 4 errors, 1 warning (1 broken-link, 2 broken
   داشته باشد، UTF-8 معتبر باشد و با سرتیتر `# ` شامل نام سایت شروع شود. با
   عنوان‌های *Missing llms file*، *Empty llms file* یا *Malformed llms file*
   گزارش می‌شود. وقتی این گزینه خاموش است چیزی بررسی نمی‌شود.
+- **فایل security.txt**: فقط وقتی `security_txt.enabled` روشن است،
+  `.well-known/security.txt` باید در خروجی باشد، UTF-8 معتبر باشد و یک فیلد
+  `Contact:` و یک فیلد `Expires:` با زمان ISO 8601 و منطقهٔ زمانی داشته باشد.
+  با عنوان‌های *Missing security.txt* یا *Malformed security.txt* گزارش می‌شود.
+  زمان انقضای گذشته هشدار *Expired security.txt* است. وقتی این گزینه خاموش است
+  چیزی بررسی نمی‌شود.
 - **محصولات منتشرشده**: هر محصول منتشرشده (نه `draft: true`، `published: false` یا
   `status: draft`/`unpublished`/`archived`) باید دست‌کم یک تصویر (`image` یا
   `images`)، یک `sku` غیرخالی (یا SKU نخستین تنوع) و یک قیمت عددی مثبت معتبر

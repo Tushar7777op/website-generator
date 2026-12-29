@@ -102,6 +102,9 @@ DEFAULT_SETTINGS: dict[str, Any] = {
         "enabled": False,
         "full_output": False,
     },
+    "security_txt": {
+        "enabled": False,
+    },
     "experimental": {
         "export_data": {
             "enabled": False,
@@ -310,6 +313,7 @@ class Config:
             )
 
         self._validate_highlight()
+        self._validate_security_txt()
 
         runtime_targets = self.get("runtime.targets", [])
         allowed_runtime_types = {"django_service", "fastapi_service", "mock_runtime"}
@@ -378,6 +382,16 @@ class Config:
                 )
 
         self._validate_integration_provider_maps()
+
+    def _validate_security_txt(self) -> None:
+        """``security_txt``: when enabled, a contact and a valid expiry are required."""
+        from .errors import ConfigError
+        from .security_txt import SecurityTxtConfigError, security_txt_settings
+
+        try:
+            security_txt_settings(self)
+        except SecurityTxtConfigError as exc:
+            raise ConfigError(str(exc)) from exc
 
     def _validate_highlight(self) -> None:
         """``markdown.highlight``: known keys, booleans, real Pygments style names."""

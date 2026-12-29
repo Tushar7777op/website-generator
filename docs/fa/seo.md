@@ -45,6 +45,33 @@ noindex: false
 
 `noindex: true` تگ noindex را اضافه می‌کند و صفحه را از نقشهٔ سایت بیرون می‌گذارد.
 
+## فایل security.txt
+
+فایل `/.well-known/security.txt` ([RFC 9116](https://www.rfc-editor.org/rfc/rfc9116))
+به پژوهشگران امنیتی می‌گوید چگونه یک آسیب‌پذیری را گزارش کنند. این خروجی اختیاری
+و به‌طور پیش‌فرض خاموش است، پس بیلدهای موجود تغییری نمی‌کنند. آن را با یک راه
+تماس و یک زمان انقضا روشن کنید:
+
+```yaml
+security_txt:
+  enabled: true
+  contact: mailto:security@example.com   # or a list of URIs
+  expires: "2027-12-31T23:59:59Z"         # ISO 8601, with a time zone
+  encryption: https://example.com/pgp-key.txt
+  acknowledgments: https://example.com/hall-of-fame
+  preferred_languages: [en, fa]
+  policy: https://example.com/security-policy
+  hiring: https://example.com/jobs
+```
+
+بیلد آنگاه `output/.well-known/security.txt` را می‌نویسد. وقتی این گزینه روشن
+است، `contact` و `expires` الزامی‌اند؛ نبودن راه تماس یا زمان انقضا، زمان
+انقضای بدون منطقهٔ زمانی، مقداری که URI نیست، یا کلیدی ناشناخته بیلد را با خطای
+پیکربندی متوقف می‌کند. همهٔ فیلدها به جز `preferred_languages` یک URI یا فهرستی
+از URIها را می‌پذیرند. اگر `canonical` تعیین نشده باشد و `site.base_url` مقدار
+داشته باشد، به شکل `<site.base_url>/.well-known/security.txt` نوشته می‌شود.
+`wg check` فایل نبوده یا نادرست را خطا و زمان انقضای گذشته را هشدار گزارش می‌کند.
+
 ## در قالب خودتان
 
 همه‌چیز را با یک خط در `base.html` چاپ کنید:

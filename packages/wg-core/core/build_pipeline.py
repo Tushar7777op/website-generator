@@ -34,6 +34,7 @@ from .exporting import JsonExporter
 from .llms import write_llms
 from .rendering import PageRenderer
 from .search import search_enabled, write_index
+from .security_txt import write_security_txt
 from .urls import base_path_from_config
 
 
@@ -86,6 +87,7 @@ class BuildPipeline:
             BuildStep("build_tailwind", self._build_tailwind),
             BuildStep("copy_assets", self.asset_copier.copy),
             BuildStep("after_build_hooks", self._after_build_hooks),
+            BuildStep("write_security_txt", self._write_security_txt),
             BuildStep("finalize_build_cache", self._finalize_build_cache),
         ]
 
@@ -150,6 +152,18 @@ class BuildPipeline:
         written = write_llms(
             list(ctx.site.pages), ctx.config, output_dir, ctx.fs_manager
         )
+        cache = ctx.build_cache if ctx.incremental else None
+        for path in written:
+            if cache is not None:
+                cache.record_output(path)
+        if written:
+            self.logger.info("Wrote %s.", ", ".join(str(path) for path in written))
+
+    def _write_security_txt(self) -> None:
+        """Write ``.well-known/security.txt`` (``security_txt.enabled``)."""
+        ctx = self.ctx
+        output_dir = Path(ctx.config.get("build.output_directory"))
+        written = write_security_txt(ctx.config, output_dir, ctx.fs_manager)
         cache = ctx.build_cache if ctx.incremental else None
         for path in written:
             if cache is not None:

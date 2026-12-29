@@ -10,6 +10,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- Optional `/.well-known/security.txt` output (RFC 9116) for security researchers, off by default (`security_txt.enabled`). When enabled, the build writes `output/.well-known/security.txt` with the required `Contact` and `Expires` fields and the optional `Encryption`, `Acknowledgments`, `Preferred-Languages`, `Canonical`, `Policy` and `Hiring` fields; `Canonical` defaults to `<site.base_url>/.well-known/security.txt`. Enabling it without a contact or an expiry, or with an invalid value, stops the build with a configuration error, and `wg check` reports a missing or malformed file as an error and an expiry in the past as a warning. Documented in the English and Persian SEO and checking guides.
+
 - `tests/test_backup.py` now covers the edge cases of `wg backup --verify`: secrets in nested folders and in any letter case, an empty `.git` directory entry, Windows-style backslash traversal and drive-letter paths, hardlink and FIFO members, duplicate member names, and `config.yml` as an accepted site configuration. Only tests changed. Thanks to @blazze-dev for this contribution (#47, closes #46).
 
 - A backup and restore cookbook in the English and Persian deploy guides (`docs/en/deploy.md` and `docs/fa/deploy.md`): verifying an archive with `wg backup --verify` before extracting it into a clean directory, putting back the secrets the backup leaves out (`.env` files, keys, certificates) through environment variables or `*_FILE` paths, checking and building the restored site with `wg check` and `wg build`, checking `wg backup --verify --json` from a script, and a cron example for nightly backups (#44).
