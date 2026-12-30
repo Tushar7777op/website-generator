@@ -211,6 +211,12 @@ the same corpus and queries give the same results, Website Generator 32/32 and
 Hugo 22/32 exact (23/32 with all expected posts found), with the same
 `persian:snowball-3.1.0:v1` analyzer.
 
+Re-checked on 2026-12-30 with Website Generator `f834a64` (which strips soft hyphens) against Hugo `v0.173.2` (a release with several search fixes):
+the same corpus and queries give the same results, Website Generator 32/32 and
+Hugo 22/32 exact (23/32 with all expected posts found). Hugo's Persian analyzer
+changed from `persian:snowball-3.1.0:v1` to `persian:snowball-3.1.0:v2`, but
+Hugo returns the same posts for every query.
+
 ## Code highlighting
 
 Fenced code blocks in Markdown are highlighted at build time with Pygments.
